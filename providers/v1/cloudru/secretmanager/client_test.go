@@ -197,6 +197,32 @@ func TestClientGetSecretMap(t *testing.T) {
 			wantErr: nil,
 		},
 		{
+			name: "success_unescapes_json_strings",
+			ref: esv1.ExternalSecretDataRemoteRef{
+				Key:     keyID,
+				Version: "1",
+			},
+			setup: func(mock *fake.MockSecretProvider) {
+				mock.MockAccessSecretVersion([]byte(`{
+					"pem": "-----BEGIN PRIVATE KEY-----\nline1\nline2\n-----END PRIVATE KEY-----",
+					"quoted": "\"hello\\world\"",
+					"empty": "",
+					"num": 42,
+					"flag": true,
+					"null_val": null
+				}`), nil)
+			},
+			wantPayload: map[string][]byte{
+				"pem":      []byte("-----BEGIN PRIVATE KEY-----\nline1\nline2\n-----END PRIVATE KEY-----"),
+				"quoted":   []byte(`"hello\world"`),
+				"empty":    []byte(""),
+				"num":      []byte("42"),
+				"flag":     []byte("true"),
+				"null_val": []byte(""),
+			},
+			wantErr: nil,
+		},
+		{
 			name: "error_access_secret",
 			ref: esv1.ExternalSecretDataRemoteRef{
 				Key:     keyID,
